@@ -105,13 +105,14 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--pm-crema);color:#
 <script>
 (function(){
   var esc = function(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+  function safeUrl(u,img){u=String(u||"").trim().replace(/[\x00-\x20]+/g,"");if(!u)return"";if(u.indexOf("//")===0)return"";if(img){if(/^(https?:\/\/|\/|#)/i.test(u))return u;if(/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/i.test(u))return u;return""}if(/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u))return u;return""} 
   function md(src){
     var lines = String(src||'').replace(/\r\n/g,'\n').split('\n');
     var out = '', inList = false, inPara = false;
     function inline(t){
       return t
-        .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,'<img src="$2" alt="$1">')
-        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+        .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,function(m,alt,url){url=safeUrl(url,true);return url?'<img src="'+url+'" alt="'+alt+'">':alt})
+        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,function(m,txt,url){url=safeUrl(url);return url?'<a href="'+url+'" target="_blank" rel="noopener">'+txt+'</a>':txt})
         .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
         .replace(/\*([^*]+)\*/g,'<em>$1</em>');
     }
@@ -146,7 +147,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--pm-crema);color:#
         '<a class="pm-articulo-back" href="/articulos.html">← Artículos</a>' +
         '<h1 class="pm-articulo-title">'+esc(art.title)+'</h1>' +
         '<div class="pm-articulo-meta">'+(fecha?'<span>'+fecha+'</span>':'')+'<span>Piramicasa</span></div>' +
-        (art.image ? '<img class="pm-articulo-img" src="'+esc(art.image)+'" alt="'+esc(art.title)+'">' : '') +
+        (art.image ? '<img class="pm-articulo-img" src="'+esc(safeUrl(art.image,true))+'" alt="'+esc(art.title)+'">' : '') +
         '<div class="pm-articulo-body">'+md(art.body)+'</div>';
     })
     .catch(function(){
@@ -154,7 +155,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--pm-crema);color:#
     });
 })();
 </script>
-<script src="/assets/overrides.js?v=20261104c" defer></script>
+<script src="/assets/overrides.js?v=20261221s" defer></script>
 <script src="/assets/translations.js" defer></script>
 <script src="/assets/i18n.js" defer></script>
 <script src="/assets/mobile-menu.js" defer></script>

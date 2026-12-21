@@ -116,7 +116,7 @@
   }
   function upload(name, dataUrl){
     var safe = String(name||'').toLowerCase().replace(/[^a-z0-9._-]+/g,'-');
-    if (!/\.(png|jpe?g|webp|gif|svg)$/.test(safe)) return Promise.reject(new Error('Tipo de imagen no válido'));
+    if (!/\.(png|jpe?g|webp|gif)$/.test(safe)) return Promise.reject(new Error('Tipo de imagen no válido'));
     var fp = 'assets/uploads/' + Date.now() + '-' + safe;
     var b64data = String(dataUrl||'').replace(/^data:[^,]+,/, '');
     if (DIRECT) {
@@ -162,11 +162,17 @@
     // handoff a la pestaña nueva: sessionStorage no cruza pestañas,
     // así que pasamos el token por localStorage con caducidad de 5 min
     // (edit-mode lo mueve a sessionStorage y lo borra de localStorage)
-    if (TOKEN) { try{ localStorage.setItem('pm-edit-handoff', JSON.stringify({t:TOKEN, ts:Date.now()})); }catch(e){} }
+    if (TOKEN) { try{ localStorage.setItem('pm-edit-handoff', JSON.stringify({t:TOKEN, ts:Date.now()})); }catch(e){}
+    setTimeout(function(){
+      try {
+        var h = JSON.parse(localStorage.getItem('pm-edit-handoff') || 'null');
+        if (h && h.t === TOKEN) localStorage.removeItem('pm-edit-handoff');
+      } catch(e) { try{ localStorage.removeItem('pm-edit-handoff'); }catch(e2){} }
+    }, 5 * 60 * 1000); }
     try{ sessionStorage.setItem('pm-edit', '1'); localStorage.setItem('pm-edit', '1'); }catch(e){}
     window.open('/?pm_edit=1', '_blank');
   });
-  $('pm-logout').addEventListener('click', function(){ setPw(''); TOKEN = null; try{sessionStorage.removeItem(TOK_KEY);sessionStorage.removeItem('pm-edit');}catch(e){} location.reload(); });
+  $('pm-logout').addEventListener('click', function(){ setPw(''); TOKEN = null; try{sessionStorage.removeItem(TOK_KEY);sessionStorage.removeItem(PW_KEY);sessionStorage.removeItem('pm-edit');localStorage.removeItem('pm-edit');localStorage.removeItem('pm-edit-handoff');}catch(e){} location.reload(); });
   // Auto-login si la pestaña ya tiene el token (p. ej. al volver del
   // modo edición con el botón «Panel» de la barra de edición)
   var storedTok = null;
@@ -243,6 +249,7 @@
       body: $('pm-art-body').value
     };
     if (!a.title || !a.slug) { alert('Faltan título o URL'); return; }
+    if (a.image && !/^(https?:\/\/|\/|#|data:image\/(png|jpe?g|gif|webp);base64,)/i.test(a.image.replace(/[\x00-\x20]+/g,''))) { alert('URL de imagen no válida: solo http(s), rutas del sitio o data de imagen'); return; }
     if (state.editing === -1) state.articles.items.push(a); else state.articles.items[state.editing] = a;
     saveArts();
   });
