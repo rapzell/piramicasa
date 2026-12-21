@@ -1137,15 +1137,6 @@ var PM_CB_ART_KW = {
     ru: ['убежища','приюты'],
     ar: ['ملاجئ','مأوى هرمي'],
   },
-  'art-planos': {
-    es: ['planos','hacer piramide','construir piramide','planos piramidales','medidas piramide'],
-    en: ['plans','blueprints','build a pyramid','pyramid plans','pyramid dimensions','measurements'],
-    pt: ['plantas','construir piramide','medidas'],
-    fr: ['plans','construire une pyramide','dimensions pyramide','mesures'],
-    de: ['plane','bauplane','pyramide bauen','masse','abmessungen'],
-    ru: ['планы','чертежи','построить пирамиду','размеры пирамиды','чертёж'],
-    ar: ['خطط','مخططات','بناء هرم','قياسات الهرم','أبعاد'],
-  },
   'art-vendedores': {
     es: ['representantes','vendedores','distribuidores','ser distribuidor'],
     en: ['representatives','distributors','resellers','become a distributor','sellers'],
