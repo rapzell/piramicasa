@@ -29,6 +29,9 @@ IndexIgnore *
   RewriteCond %{HTTPS} !=on
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+  # 301: portada legacy residual /es/index -> home real
+  RewriteRule ^es/index(\.html?)?$ / [R=301,L,NC]
+  RewriteRule ^es/?$ / [R=301,L]
   # 301: index.html -> / (evita duplicado de la home)
   RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
   RewriteRule ^ / [R=301,L]
