@@ -12,7 +12,7 @@
     "@tsparticles/react": "^4.3.2",
     "@tsparticles/slim": "^4.3.2",
     "gsap": "^3.15.0",
-    "next": "15.5.19",
+    "next": "15.5.31",
     "react": "19.2.7",
     "react-dom": "19.2.7"
   },

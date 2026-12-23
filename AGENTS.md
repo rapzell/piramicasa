@@ -46,3 +46,19 @@ This is a generated ditto.site clone app for https://www.piramicasa.com/. It is 
 - Generated anchor metadata such as `ditto-meta.ts`.
 - Validation-only files in working captures, including `_cids.ts` and `_styles.ts` before export stripping.
 - Framework shell plumbing unless you are intentionally changing global metadata or page mounting behavior.
+
+
+---
+
+## ⚠️ FUENTE DE VERDAD: la rama `gh-pages` (declarado 23-dic-2026)
+
+**Esta rama `master` es histórica/archivo.** La web viva (piramicasa.com) se
+mantiene y despliega desde los artefactos estáticos de la rama **`gh-pages`**.
+Las correcciones de seguridad y contenido de 2026 se aplicaron directamente
+sobre esos artefactos y **no están reflejadas en el código fuente de master**.
+
+- NO reconstruir ni desplegar desde master sin antes portar las correcciones.
+- Dependencias actualizadas (next 15.5.31) por higiene, pero el build desde
+  master no reproduce la web actual.
+- Auditoría de seguridad: la superficie real a auditar es `gh-pages` y el
+  hosting de producción, no este código.
