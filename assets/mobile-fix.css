@@ -513,6 +513,8 @@ html[dir="rtl"] .pm-aval-paused{right:auto;left:12px}
 
 /* === luz en titular del hero: directa sobre el texto real, sin overlay === */
 @supports ((-webkit-background-clip:text) or (background-clip:text)){
+.modern-home .pm-hero h1,.pm-hero h1{text-shadow:none}
+.pm-hero h1 em{text-shadow:none}
 .pm-hero h1{-webkit-background-clip:text;background-clip:text;
   color:transparent;
   background-image:linear-gradient(115deg,
