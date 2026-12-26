@@ -511,29 +511,28 @@ html[dir="rtl"] .pm-aval-paused{right:auto;left:12px}
 .pm-mobile-bar.pm-scrolled .pm-mbl-langsw button{color:#1F2A28 !important;text-shadow:none !important}
 .pm-mobile-bar.pm-scrolled .pm-mbl-langsw button span{color:#1F2A28 !important}
 
-/* === pm-hero-shine: barrido de luz en titular del hero === */
-.pm-hero h1{position:relative}
-.pm-shine-overlay{position:absolute;inset:0;pointer-events:none;color:transparent;
-  -webkit-background-clip:text;background-clip:text;
+/* === luz en titular del hero: directa sobre el texto real, sin overlay === */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+.pm-hero h1{-webkit-background-clip:text;background-clip:text;
+  color:transparent;
   background-image:linear-gradient(115deg,
-    rgba(255,248,225,0) 47%,
-    rgba(255,244,208,.3) 48.8%,
-    rgba(255,253,242,.95) 50%,
-    rgba(255,244,208,.3) 51.2%,
-    rgba(255,248,225,0) 53%);
-  background-size:340% 340%;background-position:160% 160%;
-  opacity:0;z-index:2}
-.pm-hero h1 .pm-shine-overlay,.pm-hero h1 .pm-shine-overlay em{color:transparent !important}
-.pm-shine-overlay em{font-style:italic}
-.pm-shine-overlay.pm-shine-go{animation:pmShineSweep 9s cubic-bezier(.45,.05,.35,1) .3s infinite both}
-@keyframes pmShineSweep{
-  0%{background-position:160% 160%;opacity:0}
-  2.5%{opacity:1}
-  24%{opacity:1}
-  27%{background-position:-160% -160%;opacity:0}
-  100%{background-position:-160% -160%;opacity:0}
+    #F6F1E7 45%,rgba(255,253,242,1) 50%,#F6F1E7 55%);
+  background-size:340% 340%;background-position:160% 160%}
+.pm-hero h1 em{-webkit-background-clip:text;background-clip:text;
+  font-style:italic;color:transparent;
+  background-image:linear-gradient(115deg,
+    #E7DCC6 45%,rgba(255,253,242,1) 50%,#E7DCC6 55%);
+  background-size:340% 340%;background-position:160% 160%}
 }
-@media (prefers-reduced-motion:reduce){.pm-shine-overlay{display:none}}
+@media (prefers-reduced-motion:no-preference){
+.pm-hero h1{animation:fadeUp .8s ease-out .15s forwards,pmH1Light 9s cubic-bezier(.45,.05,.35,1) .7s infinite}
+.pm-hero h1 em{animation:pmH1Light 9s cubic-bezier(.45,.05,.35,1) .7s infinite}
+}
+@keyframes pmH1Light{
+  0%{background-position:160% 160%}
+  27%{background-position:-160% -160%}
+  100%{background-position:-160% -160%}
+}
 
 /* === pm-product-gallery: rejilla estatica de fotos en mas informacion === */
 .pm-product-gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
