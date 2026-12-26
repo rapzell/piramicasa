@@ -475,3 +475,40 @@ document.addEventListener('click', function(ev){
     if(mejor) mejor.click();
   }, 480);
 }, true);
+
+/* === pm-hero-shine: inyeccion del overlay de luz en el titular del hero ===
+   Restaurado y mejorado: bucle continuo, arranque temprano, resincroniza
+   si React hidrata o el sistema i18n reescribe el titular. */
+(function(){
+  function visibleHtml(h1){
+    var out = '';
+    for(var i = 0; i < h1.childNodes.length; i++){
+      var n = h1.childNodes[i];
+      if(n.nodeType === 1 && n.classList && n.classList.contains('pm-shine-overlay')) continue;
+      out += (n.nodeType === 1) ? n.outerHTML : (n.textContent || '');
+    }
+    return out;
+  }
+  function sync(){
+    var h1 = document.querySelector('.pm-hero h1');
+    if(!h1) return;
+    var cur = visibleHtml(h1);
+    if(!cur.trim()) return;
+    var ov = h1.querySelector('.pm-shine-overlay');
+    if(ov && ov.getAttribute('data-src') === cur) return;
+    if(ov) ov.parentNode.removeChild(ov);
+    ov = document.createElement('span');
+    ov.className = 'pm-shine-overlay pm-shine-go';
+    ov.setAttribute('aria-hidden', 'true');
+    ov.setAttribute('data-src', cur);
+    ov.innerHTML = cur;
+    h1.appendChild(ov);
+  }
+  sync();
+  var tries = 0;
+  var iv = setInterval(function(){
+    tries++;
+    sync();
+    if(tries > 40) clearInterval(iv);
+  }, 150);
+})();
