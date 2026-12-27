@@ -14,7 +14,7 @@
     return false;
   }
   if(isAnchorNav())return;
-  try{window.scrollTo(0,0);}catch(e){}
+  try{window.scrollTo({top:0,left:0,behavior:"instant"});}catch(e){window.scrollTo(0,0);}
   var cancel=false;
   ['wheel','touchmove','keydown'].forEach(function(ev){
     window.addEventListener(ev,function(){cancel=true;clearInterval(iv);},{passive:true,once:true});
@@ -22,7 +22,7 @@
   var t0=Date.now();
   var iv=setInterval(function(){
     if(cancel||isAnchorNav()){clearInterval(iv);return;}
-    if(window.scrollY!==0){try{window.scrollTo(0,0);}catch(e){}}
+    if(window.scrollY!==0){try{window.scrollTo({top:0,left:0,behavior:"instant"});}catch(e){window.scrollTo(0,0);}}
     if(Date.now()-t0>8000)clearInterval(iv);
   },100);
 })();
