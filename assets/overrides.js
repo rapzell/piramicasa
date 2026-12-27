@@ -1,6 +1,10 @@
 /* pm-no-autoscroll: evitar restauracion automatica de scroll al entrar/recargar */
 (function(){
   try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
+  /* ScrollTrigger resetea scrollRestoration a "auto" en cada refresh: re-asegurar */
+  setInterval(function(){
+    try{if('scrollRestoration' in history&&history.scrollRestoration!=='manual')history.scrollRestoration='manual';}catch(e){}
+  },1500);
   function isAnchorNav(){
     try{
       if(location.hash&&location.hash.length>1)return true;
@@ -19,7 +23,7 @@
   var iv=setInterval(function(){
     if(cancel||isAnchorNav()){clearInterval(iv);return;}
     if(window.scrollY!==0){try{window.scrollTo(0,0);}catch(e){}}
-    if(Date.now()-t0>2500)clearInterval(iv);
+    if(Date.now()-t0>8000)clearInterval(iv);
   },100);
 })();
 
