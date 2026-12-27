@@ -87,7 +87,7 @@
 p,.pm-glass-text,.pm-lead{text-wrap:pretty}
 
 /* Keep hero text legible over the lighter photo */
-/* text-shadow eliminado: incompatible con clip-text transparente */
+.pm-hero h1{text-shadow:0 2px 14px rgba(31,42,40,.75),0 1px 4px rgba(31,42,40,.6)}
 .pm-hero p,.pm-hero .pm-hero-text,[data-anim="hero-text"]{text-shadow:0 1px 8px rgba(31,42,40,.7),0 1px 3px rgba(31,42,40,.5)}
 
 /* ===== HIDE ORIGINAL LOGO SEAL (replaced by chatbot toggle) ===== */
@@ -511,30 +511,7 @@ html[dir="rtl"] .pm-aval-paused{right:auto;left:12px}
 .pm-mobile-bar.pm-scrolled .pm-mbl-langsw button{color:#1F2A28 !important;text-shadow:none !important}
 .pm-mobile-bar.pm-scrolled .pm-mbl-langsw button span{color:#1F2A28 !important}
 
-/* === luz en titular del hero: directa sobre el texto real, sin overlay === */
-@supports ((-webkit-background-clip:text) or (background-clip:text)){
-.modern-home .pm-hero h1,.pm-hero h1{text-shadow:none}
-.pm-hero h1 em{text-shadow:none}
-.pm-hero h1{-webkit-background-clip:text;background-clip:text;
-  color:transparent;
-  background-image:linear-gradient(115deg,
-    #F6F1E7 45%,rgba(255,253,242,1) 50%,#F6F1E7 55%);
-  background-size:340% 340%;background-position:160% 160%}
-.pm-hero h1 em{-webkit-background-clip:text;background-clip:text;
-  font-style:italic;color:transparent;
-  background-image:linear-gradient(115deg,
-    #E7DCC6 45%,rgba(255,253,242,1) 50%,#E7DCC6 55%);
-  background-size:340% 340%;background-position:160% 160%}
-}
-@media (prefers-reduced-motion:no-preference){
-.pm-hero h1{animation:fadeUp .8s ease-out .15s forwards,pmH1Light 9s cubic-bezier(.45,.05,.35,1) .7s infinite}
-.pm-hero h1 em{animation:pmH1Light 9s cubic-bezier(.45,.05,.35,1) .7s infinite}
-}
-@keyframes pmH1Light{
-  0%{background-position:160% 160%}
-  27%{background-position:-160% -160%}
-  100%{background-position:-160% -160%}
-}
+/* (luz del titular retirada a peticion de la clienta: el efecto vive en el logo) */
 
 /* === pm-product-gallery: rejilla estatica de fotos en mas informacion === */
 .pm-product-gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
