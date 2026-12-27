@@ -5,6 +5,10 @@ on:
     branches: [gh-pages]
   workflow_dispatch:
 
+concurrency:
+  group: deploy-sftp
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
