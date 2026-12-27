@@ -1,3 +1,28 @@
+/* pm-no-autoscroll: evitar restauracion automatica de scroll al entrar/recargar */
+(function(){
+  try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
+  function isAnchorNav(){
+    try{
+      if(location.hash&&location.hash.length>1)return true;
+      var v=sessionStorage.getItem('pm-h');
+      if(v){var p=v.split('|'),ts=+p[1]||0;if(Date.now()-ts<60000)return true;}
+    }catch(e){}
+    return false;
+  }
+  if(isAnchorNav())return;
+  try{window.scrollTo(0,0);}catch(e){}
+  var cancel=false;
+  ['wheel','touchmove','keydown'].forEach(function(ev){
+    window.addEventListener(ev,function(){cancel=true;clearInterval(iv);},{passive:true,once:true});
+  });
+  var t0=Date.now();
+  var iv=setInterval(function(){
+    if(cancel||isAnchorNav()){clearInterval(iv);return;}
+    if(window.scrollY!==0){try{window.scrollTo(0,0);}catch(e){}}
+    if(Date.now()-t0>2500)clearInterval(iv);
+  },100);
+})();
+
 /* Piramicasa — Content overrides
  * Aplica los cambios de texto que la clienta guarda desde el panel /admin
  * (Decap CMS -> content/overrides.json -> commit -> GitHub Pages).
@@ -400,9 +425,10 @@ function pmLogoRaysInit(){
           var tc2=now-start;
           var numCiclo=Math.floor(tc2/CICLO);
           var enCiclo=tc2%CICLO;
-          if(enCiclo>=DUR){
-            if(!cleared){gl.clear(gl.COLOR_BUFFER_BIT);cleared=true;}
-            requestAnimationFrame(loop);return;
+          if(tc2>=DUR){
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            setTimeout(function(){if(cv.parentNode)cv.parentNode.removeChild(cv);},200);
+            return;
           }
           /* re-medir cada frame del barrido: scroll/entrada/resize nunca desalinean */
           var cmed=medirCaja();
