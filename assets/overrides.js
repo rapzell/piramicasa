@@ -355,12 +355,12 @@ function pmLogoRaysInit(){
           +'  for(int i=0;i<110;i++){\n'
           +'    sc-=d;\n'
           +'    rays+=mask(clamp(sc,0.0,1.0))*dec;\n'
-          +'    dec*=0.945;\n'
+          +'    dec*=0.928;\n'
           +'  }\n'
           +'  rays/=110.0;\n'
           +'  vec3 col=vec3(1.0,0.93,0.72);\n'
           +'  float selfL=texture(uTex,uv).a*actT(uv);\n'
-          +'  float L=rays*1.7*uRay+selfL*1.15*uRay;\n'
+          +'  float L=rays*1.15*uRay+selfL*1.35*uRay;\n'
           +'  L=min(L,1.0);\n'
           +'  o=vec4(col*L,L);\n'
           +'}';
@@ -394,20 +394,22 @@ function pmLogoRaysInit(){
         /* ciclo: barrido de 2.6s cada 7s */
         var DUR=2600,CICLO=7000,start=performance.now();
         function ss(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
-        var cleared=false,cicloActual=-1;
+        var cleared=false,cicloActual=-1,ultimaMed=null;
         function loop(now){
           if(!document.body.contains(cv))return;
           var tc2=now-start;
           var numCiclo=Math.floor(tc2/CICLO);
           var enCiclo=tc2%CICLO;
-          if(enCiclo<100&&numCiclo!==cicloActual){
-            cicloActual=numCiclo;
-            var nc=rebuildMask();
-            if(nc)aplicarGeom(nc);
-          }
           if(enCiclo>=DUR){
             if(!cleared){gl.clear(gl.COLOR_BUFFER_BIT);cleared=true;}
             requestAnimationFrame(loop);return;
+          }
+          /* re-medir cada frame del barrido: scroll/entrada/resize nunca desalinean */
+          var cmed=medirCaja();
+          if(cmed&&(!ultimaMed||Math.abs(cmed.x-ultimaMed.x)>0.5||Math.abs(cmed.y-ultimaMed.y)>0.5||Math.abs(cmed.w-ultimaMed.w)>0.5||Math.abs(cmed.h-ultimaMed.h)>0.5||cmed.W!==ultimaMed.W||cmed.H!==ultimaMed.H)){
+            ultimaMed=cmed;
+            var nc=rebuildMask();
+            if(nc)aplicarGeom(nc);
           }
           cleared=false;
           var t=enCiclo/DUR;
