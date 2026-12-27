@@ -268,192 +268,146 @@ if(location.hash)setTimeout(checkHash,200);
   if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",kick);
 })();
 
-/* === pm-hero-rays v1: rayos de luz volumetricos que nacen de las letras (WebGL2) === */
+/* === pm-logo-rays v1: resplandor volumetrico que nace de las letras doradas del logo (WebGL2) === */
 (function(){
-function pmRaysInit(){
+function pmLogoRaysInit(){
   try{
     var hero=document.querySelector('.pm-hero');
-    var h1=hero&&hero.querySelector('h1');
-    if(!h1||h1.dataset.raysDone)return;
-    /* no medir hasta que la animacion de entrada termine (transform estable) */
-    var tr=getComputedStyle(h1).transform;
-    var estable=(tr==='none'||tr==='matrix(1, 0, 0, 1, 0, 0)');
-    var re=parseInt(h1.dataset.raysRetries||'0',10);
-    if(!estable&&re<24){
-      h1.dataset.raysRetries=String(re+1);
-      setTimeout(pmRaysInit,120);
-      return;
-    }
-    h1.dataset.raysDone='1';
+    var label=hero&&hero.querySelector('.pm-hero-label');
+    if(!label||label.dataset.logoRaysDone)return;
+    label.dataset.logoRaysDone='1';
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    var cv=document.createElement('canvas');
-    var gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false});
-    if(!gl)return;
 
-    /* --- medir posiciones reales de cada fragmento de texto del h1 --- */
-    function medir(){
-      var segs=[];
-      var walker=document.createTreeWalker(h1,NodeFilter.SHOW_TEXT);
-      var heroR=hero.getBoundingClientRect();
-      var n;
-      while(n=walker.nextNode()){
-        if(!n.textContent.trim())continue;
-        var st=getComputedStyle(n.parentElement);
-        var font=st.fontStyle+' '+st.fontWeight+' '+st.fontSize+' '+st.fontFamily;
-        var fs=parseFloat(st.fontSize);
-        /* sonda inline-block: su borde inferior queda exactamente en la linea base */
-        var blOff=fs*0.8;
-        try{
-          var probe=document.createElement('span');
-          probe.style.cssText='display:inline-block;width:0;height:0';
-          var rs=document.createRange();rs.selectNode(n);
-          rs.insertNode(probe);
-          var pr=probe.getBoundingClientRect();
-          var r0=document.createRange();r0.selectNode(n);
-          var rr0=r0.getClientRects()[0];
-          if(rr0)blOff=pr.bottom-rr0.top;
-          if(probe.parentNode)probe.parentNode.removeChild(probe);
-          if(n.parentNode)n.parentNode.normalize();
-        }catch(e){}
-        for(var i=0;i<n.textContent.length;i++){
-          var ch=n.textContent[i];
-          if(!ch.trim())continue;
-          var rng=document.createRange();
-          try{rng.setStart(n,i);rng.setEnd(n,i+1);}catch(e){continue}
-          var r=rng.getBoundingClientRect();
-          if(r.width<0.5)continue;
-          segs.push({x:r.left-heroR.left,y:r.top-heroR.top,w:r.width,h:r.height,
-            ch:ch,font:font,bl:blOff,fs:fs});
-        }
-      }
-      return{segs:segs,heroR:heroR};
-    }
-
-    var m=medir();
-    if(!m.segs.length)return;
-    var W=Math.round(m.heroR.width),H=Math.round(m.heroR.height);
+    /* --- localizar la caja exacta del logo: sonda con el mismo css del ::before --- */
+    var probe=document.createElement('div');
+    probe.style.cssText='position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%);width:min(760px,90vw);height:calc(min(760px,90vw)*0.16156);visibility:hidden;pointer-events:none';
+    label.appendChild(probe);
+    var heroR=hero.getBoundingClientRect();
+    var lgR=probe.getBoundingClientRect();
+    label.removeChild(probe);
+    if(lgR.width<20||lgR.height<8)return;
+    var W=Math.round(heroR.width),H=Math.round(heroR.height);
     if(W<10||H<10)return;
     var dpr=Math.min(devicePixelRatio||1,1.5);
 
-    /* --- canvas mascara con el texto en su posicion exacta --- */
-    var tc=document.createElement('canvas');
-    tc.width=W*dpr;tc.height=H*dpr;
-    var tx=tc.getContext('2d');
-    tx.scale(dpr,dpr);
-    tx.fillStyle='#fff';
-    tx.shadowColor='rgba(255,255,255,0.9)';
-    tx.shadowBlur=4.5;
-    var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
-    m.segs.forEach(function(s){
-      tx.font=s.font;
-      tx.textBaseline='alphabetic';
-      var by=s.y+s.bl+s.fs*0.09;
-      tx.fillText(s.ch,s.x,by);
-      tx.fillText(s.ch,s.x,by);
-      tx.fillText(s.ch,s.x,by);
-      minX=Math.min(minX,s.x);minY=Math.min(minY,s.y);
-      maxX=Math.max(maxX,s.x+s.w);maxY=Math.max(maxY,s.y+s.h);
-    });
-    /* centro del texto en uv y bounding box */
-    var cx=((minX+maxX)/2)/W,cy=((minY+maxY)/2)/H;
-    var bx0=minX/W,bx1=maxX/W,by0=minY/H,by1=maxY/H;
+    /* --- mascara: el propio svg de marca dibujado en su posicion dentro del hero --- */
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var tc=document.createElement('canvas');
+        tc.width=W*dpr;tc.height=H*dpr;
+        var tx=tc.getContext('2d');
+        tx.scale(dpr,dpr);
+        var ox=lgR.left-heroR.left,oy=lgR.top-heroR.top;
+        tx.drawImage(img,ox,oy,lgR.width,lgR.height);
+        /* potenciar alfa de los glifos para una mascara nítida */
+        tx.globalCompositeOperation='source-atop';
+        tx.fillStyle='rgba(255,255,255,0.55)';
+        tx.fillRect(ox,oy,lgR.width,lgR.height);
 
-    cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
-    cv.width=W*dpr;cv.height=H*dpr;
-    if(getComputedStyle(hero).position==='static')hero.style.position='relative';
-    hero.appendChild(cv);
+        var cv=document.createElement('canvas');
+        var gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false});
+        if(!gl)return;
+        cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
+        cv.width=W*dpr;cv.height=H*dpr;
+        if(getComputedStyle(hero).position==='static')hero.style.position='relative';
+        hero.appendChild(cv);
 
-    var tex=gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D,tex);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);
+        var tex=gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D,tex);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);
 
-    var vs='#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0,1);}';
-    var fs='#version 300 es\nprecision highp float;in vec2 uv;out vec4 o;\n'
-      +'uniform sampler2D uTex;uniform vec2 uRes,uC;uniform vec4 uB;\n'
-      +'uniform float uWipe,uRay;\n'
-      +'float ign(vec2 px){return fract(52.9829189*fract(dot(px,vec2(0.06711056,0.00583715))));}\n'
-      +'float mask(vec2 c){\n'
-      +'  float nx=(c.x-uB.x)/max(uB.y-uB.x,0.001);\n'
-      +'  float ny=(c.y-uB.z)/max(uB.w-uB.z,0.001);\n'
-      +'  float diag=(nx+(1.0-ny))*0.5;\n'
-      +'  float f=mix(-0.35,1.35,uWipe);\n'
-      +'  float act=1.0-smoothstep(f-0.30,f+0.05,diag);\n'
-      +'  return texture(uTex,c).a*act;\n'
-      +'}\n'
-      +'void main(){\n'
-      +'  float asp=uRes.x/uRes.y;\n'
-      +'  vec2 delta=uv-uC;\n'
-      +'  vec2 d=delta/96.0;\n'
-      +'  vec2 sc=uv-d*ign(gl_FragCoord.xy);\n'
-      +'  float dec=1.0,rays=0.0;\n'
-      +'  for(int i=0;i<96;i++){\n'
-      +'    sc-=d;\n'
-      +'    rays+=mask(clamp(sc,0.0,1.0))*dec;\n'
-      +'    dec*=0.938;\n'
-      +'  }\n'
-      +'  rays/=96.0;\n'
-      +'  vec3 col=vec3(1.0,0.957,0.839);\n'
-      +'  float L=rays*3.1*uRay;\n'
-      +'  L=min(L,1.0);\n'
-      +'  o=vec4(col*L,L);\n'
-      +'}';
-    function sh(t,s){var x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x;}
-    var prog=gl.createProgram();
-    gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));
-    gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
-    gl.linkProgram(prog);
-    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){cv.remove();return;}
-    gl.useProgram(prog);
-    var buf=gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
-    var loc=gl.getAttribLocation(prog,'p');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-    gl.viewport(0,0,cv.width,cv.height);
-    gl.uniform2f(gl.getUniformLocation(prog,'uRes'),cv.width,cv.height);
-    gl.uniform2f(gl.getUniformLocation(prog,'uC'),cx,1.0-cy);
-    gl.uniform4f(gl.getUniformLocation(prog,'uB'),bx0,bx1,1.0-by1,1.0-by0);
-    gl.clearColor(0,0,0,0);
+        /* centro y bbox del logo en uv */
+        var cx=(ox+lgR.width/2)/W,cy=(oy+lgR.height/2)/H;
+        var bx0=ox/W,bx1=(ox+lgR.width)/W,by0=oy/H,by1=(oy+lgR.height)/H;
 
-    var DUR=2500,start=performance.now();
-    function ss(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
-    var fin=false;
-    function loop(now){
-      if(fin)return;
-      if(!document.body.contains(cv))return;
-      var t=(now-start)/DUR;
-      if(t>=1){
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        fin=true;
-        setTimeout(function(){if(cv.parentNode)cv.parentNode.removeChild(cv);},150);
-        return;
-      }
-      if(t<0){requestAnimationFrame(loop);return;}
-      var wipe=ss(0,0.62,t);
-      var ray=ss(0.02,0.20,t)*(1.0-ss(0.62,0.97,t));
-      gl.uniform1f(gl.getUniformLocation(prog,'uWipe'),wipe);
-      gl.uniform1f(gl.getUniformLocation(prog,'uRay'),ray);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES,0,6);
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
+        var vs='#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0,1);}';
+        var fs='#version 300 es\nprecision highp float;in vec2 uv;out vec4 o;\n'
+          +'uniform sampler2D uTex;uniform vec2 uRes,uC;uniform vec4 uB;\n'
+          +'uniform float uWipe,uRay;\n'
+          +'float ign(vec2 px){return fract(52.9829189*fract(dot(px,vec2(0.06711056,0.00583715))));}\n'
+          +'float mask(vec2 c){\n'
+          +'  float nx=(c.x-uB.x)/max(uB.y-uB.x,0.001);\n'
+          +'  float f=mix(-0.30,1.30,uWipe);\n'
+          +'  float act=1.0-smoothstep(f-0.22,f+0.04,nx);\n'
+          +'  return texture(uTex,c).a*act;\n'
+          +'}\n'
+          +'void main(){\n'
+          +'  vec2 delta=uv-uC;\n'
+          +'  vec2 d=delta/110.0;\n'
+          +'  vec2 sc=uv-d*ign(gl_FragCoord.xy);\n'
+          +'  float dec=1.0,rays=0.0;\n'
+          +'  for(int i=0;i<110;i++){\n'
+          +'    sc-=d;\n'
+          +'    rays+=mask(clamp(sc,0.0,1.0))*dec;\n'
+          +'    dec*=0.945;\n'
+          +'  }\n'
+          +'  rays/=110.0;\n'
+          +'  vec3 col=vec3(1.0,0.93,0.72);\n'
+          +'  float L=rays*3.4*uRay;\n'
+          +'  L=min(L,1.0);\n'
+          +'  o=vec4(col*L,L);\n'
+          +'}';
+        function sh(t,src){var x=gl.createShader(t);gl.shaderSource(x,src);gl.compileShader(x);return x;}
+        var prog=gl.createProgram();
+        gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));
+        gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
+        gl.linkProgram(prog);
+        if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){cv.remove();return;}
+        gl.useProgram(prog);
+        var buf=gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+        var loc=gl.getAttribLocation(prog,'p');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+        gl.viewport(0,0,cv.width,cv.height);
+        gl.uniform2f(gl.getUniformLocation(prog,'uRes'),cv.width,cv.height);
+        gl.uniform2f(gl.getUniformLocation(prog,'uC'),cx,1.0-cy);
+        gl.uniform4f(gl.getUniformLocation(prog,'uB'),bx0,bx1,1.0-by1,1.0-by0);
+        gl.clearColor(0,0,0,0);
+
+        /* ciclo: barrido de 2.6s cada 7s, sincronizado aprox con el brillo del svg */
+        var DUR=2600,CICLO=7000,start=performance.now();
+        function ss(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
+        var cleared=false;
+        function loop(now){
+          if(!document.body.contains(cv))return;
+          var tc2=now-start;
+          var enCiclo=tc2%CICLO;
+          if(enCiclo>=DUR){
+            if(!cleared){gl.clear(gl.COLOR_BUFFER_BIT);cleared=true;}
+            requestAnimationFrame(loop);return;
+          }
+          cleared=false;
+          var t=enCiclo/DUR;
+          var wipe=ss(0,0.62,t);
+          var ray=ss(0.02,0.20,t)*(1.0-ss(0.62,0.97,t));
+          gl.uniform1f(gl.getUniformLocation(prog,'uWipe'),wipe);
+          gl.uniform1f(gl.getUniformLocation(prog,'uRay'),ray);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.drawArrays(gl.TRIANGLES,0,6);
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      }catch(e){}
+    };
+    img.onerror=function(){};
+    img.src='/assets/piramicasa-brand-static.svg?v=2';
   }catch(e){}
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(pmRaysInit,400)});
-else setTimeout(pmRaysInit,400);
-var pmRaysTries=0;var pmRaysIv=setInterval(function(){
-  pmRaysTries++;
-  if(!document.querySelector('.pm-hero h1[data-rays-done]'))pmRaysInit();
-  if(pmRaysTries>5||document.querySelector('.pm-hero h1[data-rays-done]'))clearInterval(pmRaysIv);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(pmLogoRaysInit,300)});
+else setTimeout(pmLogoRaysInit,300);
+var pmLogoRaysTries=0;var pmLogoRaysIv=setInterval(function(){
+  pmLogoRaysTries++;
+  if(!document.querySelector('.pm-hero-label[data-logo-rays-done]'))pmLogoRaysInit();
+  if(pmLogoRaysTries>5||document.querySelector('.pm-hero-label[data-logo-rays-done]'))clearInterval(pmLogoRaysIv);
 },1000);
-
 })();
 
 ;window.pmGoTab=function(k){setTimeout(function(){var ts=document.querySelectorAll(".pm-tab");for(var i=0;i<ts.length;i++){if(ts[i].textContent.toLowerCase().indexOf(k.toLowerCase())>=0){ts[i].click();break}}},450)};
