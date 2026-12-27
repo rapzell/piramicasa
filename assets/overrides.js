@@ -268,7 +268,7 @@ if(location.hash)setTimeout(checkHash,200);
   if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",kick);
 })();
 
-/* === pm-logo-rays v1: resplandor volumetrico que nace de las letras doradas del logo (WebGL2) === */
+/* === pm-logo-rays v2: resplandor volumetrico que nace de las letras doradas del logo (WebGL2) === */
 (function(){
 function pmLogoRaysInit(){
   try{
@@ -278,53 +278,63 @@ function pmLogoRaysInit(){
     label.dataset.logoRaysDone='1';
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 
-    /* --- localizar la caja exacta del logo: sonda con el mismo css del ::before --- */
-    var probe=document.createElement('div');
-    probe.style.cssText='position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%);width:min(760px,90vw);height:calc(min(760px,90vw)*0.16156);visibility:hidden;pointer-events:none';
-    label.appendChild(probe);
-    var heroR=hero.getBoundingClientRect();
-    var lgR=probe.getBoundingClientRect();
-    label.removeChild(probe);
-    if(lgR.width<20||lgR.height<8)return;
-    var W=Math.round(heroR.width),H=Math.round(heroR.height);
-    if(W<10||H<10)return;
+    var cv=document.createElement('canvas');
+    var gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false});
+    if(!gl)return;
+    cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
+    if(getComputedStyle(hero).position==='static')hero.style.position='relative';
     var dpr=Math.min(devicePixelRatio||1,1.5);
 
-    /* --- mascara: el propio svg de marca dibujado en su posicion dentro del hero --- */
-    var img=new Image();
-    img.onload=function(){
-      try{
-        var tc=document.createElement('canvas');
-        tc.width=W*dpr;tc.height=H*dpr;
-        var tx=tc.getContext('2d');
-        tx.scale(dpr,dpr);
-        var ox=lgR.left-heroR.left,oy=lgR.top-heroR.top;
-        tx.drawImage(img,ox,oy,lgR.width,lgR.height);
-        /* potenciar alfa de los glifos para una mascara nítida */
-        tx.globalCompositeOperation='source-atop';
-        tx.fillStyle='rgba(255,255,255,0.55)';
-        tx.fillRect(ox,oy,lgR.width,lgR.height);
+    /* caja exacta del logo a partir del computado del ::before (todo resuelto en px) */
+    function medirCaja(){
+      var cs=getComputedStyle(label,'::before');
+      var w=parseFloat(cs.width),h=parseFloat(cs.height),bot=parseFloat(cs.bottom);
+      if(!w||!h||!isFinite(bot))return null;
+      var labR=label.getBoundingClientRect();
+      var heroR=hero.getBoundingClientRect();
+      var cxm=(labR.left+labR.right)/2;
+      var bottomY=labR.bottom-bot;
+      return {x:cxm-w/2-heroR.left, y:bottomY-h-heroR.top, w:w, h:h,
+              W:Math.round(heroR.width), H:Math.round(heroR.height)};
+    }
 
-        var cv=document.createElement('canvas');
-        var gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false});
-        if(!gl)return;
-        cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
-        cv.width=W*dpr;cv.height=H*dpr;
-        if(getComputedStyle(hero).position==='static')hero.style.position='relative';
+    var img=new Image();
+    var imgOk=false;
+    img.onload=function(){imgOk=true;arranque();};
+    img.onerror=function(){};
+    img.src='/assets/piramicasa-brand-static.svg?v=2';
+
+    function arranque(){
+      try{
+        var c0=medirCaja();
+        if(!c0||c0.W<10||c0.H<10)return;
+        cv.width=c0.W*dpr;cv.height=c0.H*dpr;
         hero.appendChild(cv);
 
+        /* mascara: el svg dibujado en su posicion exacta dentro del hero */
+        var tc=document.createElement('canvas');
         var tex=gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D,tex);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);
-
-        /* centro y bbox del logo en uv */
-        var cx=(ox+lgR.width/2)/W,cy=(oy+lgR.height/2)/H;
-        var bx0=ox/W,bx1=(ox+lgR.width)/W,by0=oy/H,by1=(oy+lgR.height)/H;
+        function rebuildMask(){
+          var c=medirCaja();
+          if(!c)return null;
+          if(Math.round(c.W*dpr)!==cv.width||Math.round(c.H*dpr)!==cv.height){
+            cv.width=Math.round(c.W*dpr);cv.height=Math.round(c.H*dpr);
+            gl.viewport(0,0,cv.width,cv.height);
+            gl.uniform2f(gl.getUniformLocation(prog,'uRes'),cv.width,cv.height);
+          }
+          tc.width=cv.width;tc.height=cv.height;
+          var tx=tc.getContext('2d');
+          tx.scale(dpr,dpr);
+          tx.drawImage(img,c.x,c.y,c.w,c.h);
+          gl.bindTexture(gl.TEXTURE_2D,tex);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);
+          return c;
+        }
 
         var vs='#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0,1);}';
         var fs='#version 300 es\nprecision highp float;in vec2 uv;out vec4 o;\n'
@@ -366,20 +376,34 @@ function pmLogoRaysInit(){
         var loc=gl.getAttribLocation(prog,'p');
         gl.enableVertexAttribArray(loc);
         gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+
+        /* medir y montar la mascara en cada ciclo: la entrada/rotaciones nunca desalinean */
+        var c=rebuildMask();
+        if(!c){cv.remove();return;}
+        function aplicarGeom(cc){
+          var cx=(cc.x+cc.w/2)/cc.W,cy=(cc.y+cc.h/2)/cc.H;
+          gl.uniform2f(gl.getUniformLocation(prog,'uC'),cx,1.0-cy);
+          gl.uniform4f(gl.getUniformLocation(prog,'uB'),cc.x/cc.W,(cc.x+cc.w)/cc.W,1.0-(cc.y+cc.h)/cc.H,1.0-cc.y/cc.H);
+        }
         gl.viewport(0,0,cv.width,cv.height);
         gl.uniform2f(gl.getUniformLocation(prog,'uRes'),cv.width,cv.height);
-        gl.uniform2f(gl.getUniformLocation(prog,'uC'),cx,1.0-cy);
-        gl.uniform4f(gl.getUniformLocation(prog,'uB'),bx0,bx1,1.0-by1,1.0-by0);
+        aplicarGeom(c);
         gl.clearColor(0,0,0,0);
 
-        /* ciclo: barrido de 2.6s cada 7s, sincronizado aprox con el brillo del svg */
+        /* ciclo: barrido de 2.6s cada 7s */
         var DUR=2600,CICLO=7000,start=performance.now();
         function ss(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
-        var cleared=false;
+        var cleared=false,cicloActual=-1;
         function loop(now){
           if(!document.body.contains(cv))return;
           var tc2=now-start;
+          var numCiclo=Math.floor(tc2/CICLO);
           var enCiclo=tc2%CICLO;
+          if(enCiclo<100&&numCiclo!==cicloActual){
+            cicloActual=numCiclo;
+            var nc=rebuildMask();
+            if(nc)aplicarGeom(nc);
+          }
           if(enCiclo>=DUR){
             if(!cleared){gl.clear(gl.COLOR_BUFFER_BIT);cleared=true;}
             requestAnimationFrame(loop);return;
@@ -396,9 +420,7 @@ function pmLogoRaysInit(){
         }
         requestAnimationFrame(loop);
       }catch(e){}
-    };
-    img.onerror=function(){};
-    img.src='/assets/piramicasa-brand-static.svg?v=2';
+    }
   }catch(e){}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(pmLogoRaysInit,300)});
