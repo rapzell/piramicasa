@@ -196,5 +196,5 @@ img{max-width:100%;height:auto}
 .pm-search-hit strong{min-width:0;overflow-wrap:anywhere}
 /* Hero casa piramidal vital: paneo lento izquierda-derecha (restaurado) */
 
-.pm-hero{animation:pm-hero-gradient 20s ease infinite;background-size:200% 200%}
+.pm-hero{animation:none;background-size:cover;background-position:center center}
 @media (prefers-reduced-motion:reduce){.pm-hero{animation:none}}
