@@ -1,12 +1,3 @@
 {
-  "items": [
-    {
-      "title": "Prueba técnica — borrar",
-      "slug": "prueba-tecnica-borrar",
-      "date": "2026-12-30",
-      "excerpt": "Artículo de prueba para verificar el panel.",
-      "image": "",
-      "body": "Contenido de prueba del sistema de artículos."
-    }
-  ]
+  "items": []
 }
