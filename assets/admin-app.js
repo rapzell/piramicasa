@@ -162,13 +162,15 @@
     // handoff a la pestaña nueva: sessionStorage no cruza pestañas,
     // así que pasamos el token por localStorage con caducidad de 5 min
     // (edit-mode lo mueve a sessionStorage y lo borra de localStorage)
-    if (TOKEN) { try{ localStorage.setItem('pm-edit-handoff', JSON.stringify({t:TOKEN, ts:Date.now()})); }catch(e){}
+    if (TOKEN) { try{ localStorage.setItem('pm-edit-handoff', JSON.stringify({t:TOKEN, ts:Date.now()})); }catch(e){} }
+    // modo servidor: la contraseña es la credencial — mismo handoff de un solo uso
+    if (!TOKEN && pw()) { try{ localStorage.setItem('pm-edit-handoff', JSON.stringify({p:pw(), ts:Date.now()})); }catch(e){} }
     setTimeout(function(){
       try {
         var h = JSON.parse(localStorage.getItem('pm-edit-handoff') || 'null');
-        if (h && h.t === TOKEN) localStorage.removeItem('pm-edit-handoff');
+        if (h && (h.t === TOKEN || h.p === pw())) localStorage.removeItem('pm-edit-handoff');
       } catch(e) { try{ localStorage.removeItem('pm-edit-handoff'); }catch(e2){} }
-    }, 5 * 60 * 1000); }
+    }, 5 * 60 * 1000);
     try{ sessionStorage.setItem('pm-edit', '1'); localStorage.setItem('pm-edit', '1'); }catch(e){}
     window.open('/?pm_edit=1', '_blank');
   });

@@ -132,8 +132,9 @@
       try { localStorage.removeItem('pm-edit-handoff'); } catch(e1){}
       try {
         var h = JSON.parse(hand);
-        if (h && h.t && Date.now() - h.ts < 300000) {
-          sessionStorage.setItem('pm-admin-token', h.t);
+        if (h && (h.t || h.p) && Date.now() - h.ts < 300000) {
+          if (h.t) sessionStorage.setItem('pm-admin-token', h.t);
+          if (h.p) sessionStorage.setItem('pm-admin-pw', h.p);
           sessionStorage.setItem('pm-edit', '1');
           editOn = true;
         }

@@ -38,9 +38,11 @@ jobs:
       - name: Deploy por SFTP a /html/ (canal cifrado)
         run: |
           # mirror es idempotente: reintentar hasta 4 veces converge aunque la conexion caiga a medias
+          # IMPORTANTE: '--exclude-glob *.php' evita que el mirror --delete borre pm-admin-api.php,
+          # el proxy del panel de administracion, que vive solo en el servidor (nunca en el repo).
           for attempt in 1 2 3 4; do
             echo "=== intento $attempt ==="
-            if lftp -u "$SSH_USERNAME","$SSH_PASSWORD" sftp://piramicasa.com -e "set sftp:auto-confirm yes; set net:max-retries 3; set net:reconnect-interval-base 5; mirror --reverse --delete --verbose --no-perms --parallel=4 --exclude-glob '.git/**' --exclude-glob '.github/**' --exclude-glob '.git*' --exclude-glob '_cms-setup/**' --exclude-glob '_*.py' --exclude-glob '_*.js' --exclude-glob '_*.txt' --exclude-glob '*.tar.gz' ./ /html/; quit"; then
+            if lftp -u "$SSH_USERNAME","$SSH_PASSWORD" sftp://piramicasa.com -e "set sftp:auto-confirm yes; set net:max-retries 3; set net:reconnect-interval-base 5; mirror --reverse --delete --verbose --no-perms --parallel=4 --exclude-glob '.git/**' --exclude-glob '.github/**' --exclude-glob '.git*' --exclude-glob '_cms-setup/**' --exclude-glob '_*.py' --exclude-glob '_*.js' --exclude-glob '_*.txt' --exclude-glob '*.tar.gz' --exclude-glob '*.php' ./ /html/; quit"; then
               echo "mirror completado"
               exit 0
             fi
